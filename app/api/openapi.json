@@ -1,0 +1,1139 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Cipe Studio API",
+    "version": "1.0.0",
+    "description": "API pour la création et la gestion de livres interactifs avec scènes, personnages et narratives.\n\n## Guide d'authentification\n\nCette API utilise des cookies HTTP-only pour la gestion de session.\n\n**Pour tester les endpoints authentifiés dans Scalar:**\n1. Appelez `POST /api/auth/login` avec vos identifiants\n2. Le cookie de session sera automatiquement conservé\n3. Tous les appels suivants utiliseront ce cookie\n4. Utilisez `POST /api/auth/logout` pour effacer la session\n\n**Identifiants de test:**\n- Admin: admin@example.com / admin123",
+    "contact": {
+      "name": "Cipe Studio Team"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000",
+      "description": "Serveur de développement"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Authentication",
+      "description": "Authentification et gestion de session"
+    },
+    {
+      "name": "Books",
+      "description": "Gestion des livres"
+    },
+    {
+      "name": "Scenes",
+      "description": "Éditeur de scènes pour le contenu des livres"
+    },
+    {
+      "name": "Characters",
+      "description": "Création et gestion des personnages"
+    }
+  ],
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Connexion utilisateur",
+        "description": "Authentifie un utilisateur avec email et mot de passe. Retourne un token JWT dans un cookie HTTP-only.",
+        "operationId": "login",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["email", "password"],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "example": "admin@example.com"
+                  },
+                  "password": {
+                    "type": "string",
+                    "format": "password",
+                    "example": "admin123"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connexion réussie",
+            "headers": {
+              "Set-Cookie": {
+                "description": "Token JWT de session (HTTP-only)",
+                "schema": {
+                  "type": "string",
+                  "example": "session=eyJhbGc...; Path=/; HttpOnly; SameSite=Lax"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Connexion reussie"
+                    },
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "Compte inactif",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "error": "Votre compte est en attente de validation par un administrateur."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "tags": ["Authentication"],
+        "summary": "Déconnexion",
+        "description": "Efface le cookie de session et déconnecte l'utilisateur.",
+        "operationId": "logout",
+        "responses": {
+          "200": {
+            "description": "Déconnexion réussie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Déconnecté"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/me": {
+      "get": {
+        "tags": ["Authentication"],
+        "summary": "Utilisateur courant",
+        "description": "Récupère les informations de l'utilisateur actuellement authentifié depuis le cookie JWT.",
+        "operationId": "getCurrentUser",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Informations utilisateur",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/books": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Liste des livres",
+        "description": "Récupère la liste de tous les livres du système.",
+        "operationId": "getAllBooks",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Liste des livres",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Book"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Books"],
+        "summary": "Créer un livre",
+        "description": "Crée un nouveau livre. Nécessite le rôle author ou admin. L'auteur est automatiquement assigné au livre.",
+        "operationId": "createBook",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Livre créé avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/books/{id}": {
+      "get": {
+        "tags": ["Books"],
+        "summary": "Détails d'un livre",
+        "description": "Récupère les détails d'un livre par son ID.",
+        "operationId": "getBookById",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du livre"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails du livre",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Books"],
+        "summary": "Mettre à jour un livre",
+        "description": "Met à jour un livre existant. Nécessite d'être admin, auteur ou éditeur avec permission.",
+        "operationId": "updateBook",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du livre"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Livre mis à jour avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Book updated successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Books"],
+        "summary": "Supprimer un livre",
+        "description": "Supprime un livre. Nécessite d'être admin ou auteur du livre.",
+        "operationId": "deleteBook",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du livre"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Livre supprimé avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Book deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/api/scenes": {
+      "get": {
+        "tags": ["Scenes"],
+        "summary": "Liste des scènes d'un livre",
+        "description": "Récupère toutes les scènes d'un livre spécifique.",
+        "operationId": "getScenes",
+        "security": [],
+        "parameters": [
+          {
+            "name": "bookId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du livre"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des scènes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Scene"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Scenes"],
+        "summary": "Créer une scène",
+        "description": "Crée une nouvelle scène pour un livre. Nécessite d'être admin, auteur ou collaborateur du livre.",
+        "operationId": "createScene",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SceneInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Scène créée avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scene"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Scenes"],
+        "summary": "Mettre à jour une scène",
+        "description": "Met à jour une scène existante. Nécessite d'être admin, auteur ou collaborateur du livre.",
+        "operationId": "updateScene",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["id"],
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "description": "ID de la scène",
+                    "example": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Titre de la scène",
+                    "example": "Chapitre 1: Le début"
+                  },
+                  "background": {
+                    "type": "string",
+                    "description": "URL de l'image de fond",
+                    "example": "/images/backgrounds/forest.jpg"
+                  },
+                  "contentHtml": {
+                    "type": "string",
+                    "description": "Contenu HTML riche",
+                    "example": "<p>Il était une fois...</p>"
+                  },
+                  "characters": {
+                    "type": "array",
+                    "description": "Tableau de personnages avec positionnement",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "src": {
+                          "type": "string"
+                        },
+                        "x": {
+                          "type": "number",
+                          "description": "Position X (pourcentage)"
+                        }
+                      }
+                    },
+                    "example": [
+                      {
+                        "id": "hero",
+                        "name": "Protagoniste",
+                        "src": "/images/hero.png",
+                        "x": 18
+                      }
+                    ]
+                  },
+                  "isStart": {
+                    "type": "boolean",
+                    "description": "Si c'est la scène de départ",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Scène mise à jour avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scene"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/characters": {
+      "get": {
+        "tags": ["Characters"],
+        "summary": "Liste des personnages",
+        "description": "Récupère tous les personnages personnalisés de l'utilisateur courant.",
+        "operationId": "getCharacters",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Liste des personnages",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Character"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Characters"],
+        "summary": "Créer un personnage",
+        "description": "Crée un nouveau personnage personnalisé pour l'utilisateur courant.",
+        "operationId": "createCharacter",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Personnage créé avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/characters/{id}": {
+      "get": {
+        "tags": ["Characters"],
+        "summary": "Détails d'un personnage",
+        "description": "Récupère un personnage spécifique. L'utilisateur doit être le propriétaire.",
+        "operationId": "getCharacterById",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du personnage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Détails du personnage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Character"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Characters"],
+        "summary": "Mettre à jour un personnage",
+        "description": "Met à jour un personnage existant. L'utilisateur doit être le propriétaire.",
+        "operationId": "updateCharacter",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du personnage"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Personnage mis à jour avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Personnage mis a jour"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Characters"],
+        "summary": "Supprimer un personnage",
+        "description": "Supprime un personnage. L'utilisateur doit être le propriétaire.",
+        "operationId": "deleteCharacter",
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "ID du personnage"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Personnage supprimé avec succès",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Personnage supprime"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session",
+        "description": "Token JWT stocké dans un cookie HTTP-only. Obtenu via POST /api/auth/login"
+      }
+    },
+    "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "example": "user@example.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Doe"
+          },
+          "firstName": {
+            "type": "string",
+            "example": "John"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["admin", "author", "editor", "reader"],
+            "example": "author"
+          },
+          "isActive": {
+            "type": "boolean",
+            "example": true
+          },
+          "isAgeMajor": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "description": "Objet utilisateur (hashPassword jamais inclus)"
+      },
+      "Book": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "L'Aventure Commence"
+          },
+          "summary": {
+            "type": "string",
+            "example": "Une épopée de courage..."
+          },
+          "genre": {
+            "type": "string",
+            "example": "Fantasy"
+          },
+          "coverURL": {
+            "type": "string",
+            "example": "/covers/book1.jpg"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["draft", "submitted", "under_review", "accepted", "published", "rejected"],
+            "example": "draft"
+          },
+          "publisher_id": {
+            "type": "integer",
+            "nullable": true,
+            "example": null
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "BookInput": {
+        "type": "object",
+        "required": ["title"],
+        "properties": {
+          "title": {
+            "type": "string",
+            "example": "Mon Nouveau Livre"
+          },
+          "summary": {
+            "type": "string",
+            "example": "Une histoire captivante..."
+          },
+          "genre": {
+            "type": "string",
+            "example": "Science-Fiction"
+          },
+          "coverURL": {
+            "type": "string",
+            "example": "/covers/nouveau.jpg"
+          }
+        }
+      },
+      "Scene": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "book_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "Scène d'ouverture"
+          },
+          "background": {
+            "type": "string",
+            "example": "/images/bg1.jpg"
+          },
+          "contentHtml": {
+            "type": "string",
+            "example": "<p>L'histoire commence...</p>"
+          },
+          "characters": {
+            "type": "array",
+            "description": "Tableau JSON des positions de personnages",
+            "items": {
+              "type": "object"
+            }
+          },
+          "isStart": {
+            "type": "boolean",
+            "example": true
+          }
+        }
+      },
+      "SceneInput": {
+        "type": "object",
+        "required": ["bookId", "title"],
+        "properties": {
+          "bookId": {
+            "type": "integer",
+            "example": 1
+          },
+          "title": {
+            "type": "string",
+            "example": "Nouvelle scène"
+          },
+          "background": {
+            "type": "string",
+            "example": "/images/background.jpg"
+          },
+          "contentHtml": {
+            "type": "string",
+            "example": "<p>Contenu...</p>"
+          },
+          "characters": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "isStart": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "Character": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "user_id": {
+            "type": "integer",
+            "example": 1
+          },
+          "name": {
+            "type": "string",
+            "example": "Héros"
+          },
+          "skinIndex": {
+            "type": "integer",
+            "example": 0
+          },
+          "shirtIndex": {
+            "type": "integer",
+            "example": 2
+          },
+          "pantsIndex": {
+            "type": "integer",
+            "example": 1
+          },
+          "eyeIndex": {
+            "type": "integer",
+            "example": 0
+          },
+          "mouthIndex": {
+            "type": "integer",
+            "example": 1
+          },
+          "hairIndex": {
+            "type": "integer",
+            "example": 3
+          },
+          "skinUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "shirtUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "pantsUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "eyeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mouthUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "hairUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CharacterInput": {
+        "type": "object",
+        "required": ["name", "skinIndex", "shirtIndex", "pantsIndex", "eyeIndex", "mouthIndex", "hairIndex"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Mon Personnage"
+          },
+          "skinIndex": {
+            "type": "integer",
+            "example": 0
+          },
+          "shirtIndex": {
+            "type": "integer",
+            "example": 1
+          },
+          "pantsIndex": {
+            "type": "integer",
+            "example": 2
+          },
+          "eyeIndex": {
+            "type": "integer",
+            "example": 0
+          },
+          "mouthIndex": {
+            "type": "integer",
+            "example": 1
+          },
+          "hairIndex": {
+            "type": "integer",
+            "example": 2
+          },
+          "skinUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "shirtUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "pantsUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "eyeUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mouthUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "hairUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "example": "Message d'erreur"
+          }
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Requête incorrecte - paramètres manquants ou invalides",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Email et mot de passe requis."
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Non authentifié - authentification manquante ou invalide",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Non authentifié"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Interdit - permissions insuffisantes",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Accès refusé"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Ressource introuvable",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "example": {
+              "error": "Ressource introuvable"
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,196 @@
+/* ----------------------------------- */
+/* 1. Importation et application de la police Poppins */
+/* ----------------------------------- */
+
+/* Ajoutez ceci en haut pour importer la police de Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  color: var(--foreground);
+  background: #282c34; /* Fond sombre */
+  font-family: 'Poppins', sans-serif; /* Applique la police à TOUT le texte de la page */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+}
+
+/* ----------------------------------- */
+/* 2. Styles fonctionnels (Superposition) - NE PAS CHANGER CES VALEURS */
+/* ----------------------------------- */
+
+.creator-container {
+    text-align: center;
+    padding: 20px;
+}
+
+.character-display {
+  position: relative;
+  width: 250px; /* Taille de la zone de l'avatar */
+  height: 350px;
+  margin: 30px auto;
+}
+
+.part-layer {
+  position: absolute; /* Tous les calques se superposent */
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Z-INDEX : Assurer le bon ordre de superposition */
+.part-layer.skins { z-index: 1; }
+.part-layer.pants { z-index: 2; }
+.part-layer.shirts { z-index: 3; }
+.part-layer.faces { z-index: 4; }
+.part-layer.hats { z-index: 5; }
+
+/* ----------------------------------- */
+/* 3. Styles esthétiques (Titres et Contrôles) */
+/* ----------------------------------- */
+
+.creator-container h1 {
+    font-weight: 700;
+    color: #FFC107; /* Jaune/Doré pour l'accentuation */
+    letter-spacing: 2px;
+    margin-bottom: 40px;
+    font-size: 2.2em;
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  max-width: 350px;
+  margin: 20px auto;
+}
+
+.selector-item h3 {
+    font-weight: 600;
+    color: #4CAF50; /* Vert pour l'accentuation */
+    letter-spacing: 1px;
+    font-size: 1.1em;
+    margin: 5px 0;
+}
+
+/* Boutons de navigation */
+.selector-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.selector-nav button {
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    padding: 8px 15px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 1.2em;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 5px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+}
+
+.selector-nav button:hover {
+    background-color: #45a049;
+}
+
+.selector-nav span {
+    font-weight: 600;
+    font-size: 1.1em;
+    color: #ddd;
+}
+
+/* Styles pour la nouvelle section de saisie du nom */
+.name-input-section {
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+}
+
+.name-input-section input {
+  padding: 10px;
+  border: 1px solid #4CAF50;
+  border-radius: 5px;
+  background-color: #3a3f47;
+  color: white;
+  font-size: 1em;
+}
+
+.name-input-section input::placeholder {
+  color: #bbb;
+}
+
+.name-input-section button {
+  background-color: #007bff;
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.name-input-section button:hover {
+  background-color: #0056b3;
+}
+
+.character-selection {
+  margin-bottom: 30px;
+}
+
+.character-selection label {
+  margin-right: 10px;
+  font-size: 1.1em;
+}
+
+.character-selection select {
+  padding: 8px;
+  border-radius: 5px;
+  border: 1px solid #4CAF50;
+  background-color: #3a3f47;
+  color: white;
+  font-size: 1em;
+}
